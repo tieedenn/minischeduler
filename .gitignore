@@ -1,0 +1,39 @@
+# ---- Java 编译输出 ----
+out/
+target/
+build/
+bin/
+*.class
+*.jar
+!lib/*.jar
+*.war
+*.ear
+
+# ---- IDEA ----
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# ---- 本地配置（含数据库密码，绝不提交） ----
+src/main/resources/db.properties
+*.local.properties
+
+# ---- 日志与临时文件 ----
+*.log
+*.tmp
+*.bak
+~$*
+hs_err_pid*.log
+replay_pid*.log
+
+# ---- 系统与编辑器 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+*.swp
+
+# ---- 打包目录 ----
+dist/
+release/
