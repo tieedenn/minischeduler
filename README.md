@@ -23,6 +23,7 @@ Java 程序设计综合课程设计。一个用 **JDK 25 + JDBC + Socket** 手�
 | JDK | 25（LTS），Language Level 25（代码语法下限 17） |
 | 数据库 | MySQL 8.0 及以上 |
 | JDBC 驱动 | `mysql-connector-j-9.7.0.jar`（驱动类 `com.mysql.cj.jdbc.Driver`） |
+| YAML 解析 | SnakeYAML 2.7（`snakeyaml-2.7.jar`，Apache-2.0 许可，用于读取 `db.yml`） |
 | 测试框架 | JUnit 4.13.2 + `hamcrest-core-1.3.jar`（手动放入 `lib/`） |
 | 工程形态 | 纯 IDEA 工程（不使用 Maven，不在父项目里混入其他构建文件） |
 | 运行平台 | Windows 10/11 为主（`SHELL` 任务在 Windows 用 `cmd /c`，Linux/macOS 用 `sh -c`） |
@@ -31,10 +32,9 @@ Java 程序设计综合课程设计。一个用 **JDK 25 + JDBC + Socket** 手�
 
 ```
 minischeduler/
-├── lib/                        第三方 jar：mysql-connector-j-9.7.0.jar、junit-4.13.2.jar、hamcrest-core-1.3.jar
+├── lib/                        第三方 jar：mysql-connector-j-9.7.0.jar、snakeyaml-2.7.jar、junit-4.13.2.jar、hamcrest-core-1.3.jar
 ├── sql/
-│   ├── schema.sql              建库建表 + 预置管理员及示例任务
-│   └── sample_data.sql         无敏感信息的示例任务（可选）
+│   └── schema.sql              建库建表 + 预置管理员及示例任务
 ├── src/
 │   ├── main/java/com/minischeduler/
 │   │   ├── client/             ClientMain、CommandLine、ServerConnection
@@ -48,7 +48,7 @@ minischeduler/
 │   │   ├── notify/             NotifyChannel、ConsoleNotifyChannel、DbNotifyChannel
 │   │   ├── util/               DbUtil、PasswordUtil、RetryPolicy 及实现、ProtocolCodec、ThreadPoolManager
 │   │   └── exception/          BizException、DaoException
-│   ├── main/resources/         db.properties（本地配置，不提交）、db.properties.example
+│   ├── main/resources/         db.yml（本地配置，不提交）、db.example.yml
 │   └── test/java/com/minischeduler/   单元测试与集成测试（JUnit 4）
 └── README.md
 ```
@@ -73,21 +73,24 @@ mysql -u root -p --default-character-set=utf8mb4 < sql/schema.sql
 
 ### 3. 配置数据库连接
 
-把 `src/main/resources/db.properties.example` 复制为 `src/main/resources/db.properties`，填入本机信息：
+把 `src/main/resources/db.example.yml` 复制为 `src/main/resources/db.yml`，填入本机信息：
 
-```properties
-url=jdbc:mysql://localhost:3306/minischeduler?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8
-username=root
-password=你的数据库密码
-server.port=9000
+```yaml
+database:
+  url: "jdbc:mysql://localhost:3306/minischeduler?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8"
+  username: "root"
+  password: "你的数据库密码"
+
+server:
+  port: 9000
 ```
 
-`db.properties` 已被 `.gitignore` 忽略，**不要提交到仓库**；对外只保留 `db.properties.example`。
+`db.yml` 已被 `.gitignore` 忽略，**不要提交到仓库**；对外只保留 `db.example.yml`。密码建议保留双引号，避免其中的 `#`、`:` 等字符被 YAML 误解析。
 
 ### 4. 在 IDEA 中设置工程
 
 - `File → Project Structure → Project`：SDK 选 25，Language Level 选 25；
-- `Project Structure → Libraries`：点 `+` → `Java`，选中 `lib/` 目录（三个 jar）→ 确认添加到模块依赖；
+- `Project Structure → Libraries`：点 `+` → `Java`，选中 `lib/` 目录（四个 jar）→ 确认添加到模块依赖；
 - 右侧 Project 面板中标记目录类型：
   - `src/main/java` → Mark Directory as → **Sources Root**
   - `src/main/resources` → Mark Directory as → **Resources Root**
@@ -135,7 +138,7 @@ OK 已手动触发，执行记录 #12
 
 ## 安全说明
 
-`SHELL` 类型任务的本质是在服务端机器上执行任意命令，远程命令执行属于高风险能力。本项目定位为本机 / 可信环境的课程设计与个人工具，**上线前必须**增加严格鉴权、命令白名单或容器沙箱，或关闭 `SHELL` 类型仅保留 `HTTP` / 容器类任务。密码只保存加盐哈希，数据库账号密码只放本地 `db.properties`，不提交仓库。
+`SHELL` 类型任务的本质是在服务端机器上执行任意命令，远程命令执行属于高风险能力。本项目定位为本机 / 可信环境的课程设计与个人工具，**上线前必须**增加严格鉴权、命令白名单或容器沙箱，或关闭 `SHELL` 类型仅保留 `HTTP` / 容器类任务。密码只保存加盐哈希，数据库账号密码只放本地 `db.yml`，不提交仓库。
 
 ## 设计文档
 
@@ -144,8 +147,9 @@ OK 已手动触发，执行记录 #12
 ## 开发进度
 
 - [x] 工程骨架、`lib/` 驱动与测试 jar、`.gitignore`、README
-- [ ] `sql/schema.sql`（7 张表 + 管理员与示例数据）
-- [ ] 模型类与枚举、`DbUtil`、各 DAO 及其 JDBC 实现
+- [x] `sql/schema.sql`（7 张表 + 管理员与示例数据）
+- [x] 模型类与枚举、`DbUtil`（`db.yml` + SnakeYAML）、`PasswordUtil`、异常体系
+- [ ] DAO 接口与 JDBC 实现（下一步，规格说明书 5.3 节）
 - [ ] `Schedule` 体系与 Cron 计算 + 单元测试
 - [ ] `TaskExecutor` 体系、`RetryPolicy`、`NotifyChannel` + 单元测试
 - [ ] Service 层：账号权限、任务 CRUD、状态流转、依赖 DAG、告警抑制
