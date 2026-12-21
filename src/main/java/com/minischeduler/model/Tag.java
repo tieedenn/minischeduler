@@ -7,9 +7,9 @@ import java.time.LocalDateTime;
  */
 public class Tag {
 
-    private long id;
-    private String name;
-    private LocalDateTime createdAt;
+    private long id;                       // 主键，自增
+    private String name;                   // 标签名，全局唯一
+    private LocalDateTime createdAt;       // 创建时间，由数据库默认值生成
 
     public long getId() {
         return id;

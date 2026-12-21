@@ -46,6 +46,7 @@ public final class PasswordUtil {
         return MessageDigest.isEqual(actual, expected);
     }
 
+    /** 字节数组转小写十六进制字符串，每个字节固定输出两位（不足两位左侧补 0）。 */
     private static String toHex(byte[] bytes) {
         StringBuilder sb = new StringBuilder(bytes.length * 2);
         for (byte b : bytes) {

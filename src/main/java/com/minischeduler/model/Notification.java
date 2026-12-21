@@ -8,14 +8,14 @@ import java.time.LocalDateTime;
  */
 public class Notification {
 
-    private long id;
-    private long userId;
-    private long taskId;
-    private Long runId;
-    private String channel;
-    private String content;
-    private NotifyStatus status;
-    private LocalDateTime createdAt;
+    private long id;                       // 主键，自增
+    private long userId;                   // 接收通知的用户 id（任务所属用户）
+    private long taskId;                   // 触发通知的任务 id
+    private Long runId;                    // 关联的执行记录 id，可为 null
+    private String channel;                // 通知渠道标识，如 CONSOLE / DB
+    private String content;                // 通知正文
+    private NotifyStatus status;           // 该渠道的发送结果：SUCCESS / FAILED
+    private LocalDateTime createdAt;       // 创建时间，由数据库默认值生成
 
     public long getId() {
         return id;

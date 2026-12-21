@@ -149,7 +149,7 @@ OK 已手动触发，执行记录 #12
 - [x] 工程骨架、`lib/` 驱动与测试 jar、`.gitignore`、README
 - [x] `sql/schema.sql`（7 张表 + 管理员与示例数据）
 - [x] 模型类与枚举、`DbUtil`（`db.yml` + SnakeYAML）、`PasswordUtil`、异常体系
-- [ ] DAO 接口与 JDBC 实现（下一步，规格说明书 5.3 节）
+- [x] DAO 接口与 JDBC 实现（`dao` 6 个接口 + `dao.jdbc` 6 个实现类，已连库验证）
 - [ ] `Schedule` 体系与 Cron 计算 + 单元测试
 - [ ] `TaskExecutor` 体系、`RetryPolicy`、`NotifyChannel` + 单元测试
 - [ ] Service 层：账号权限、任务 CRUD、状态流转、依赖 DAG、告警抑制

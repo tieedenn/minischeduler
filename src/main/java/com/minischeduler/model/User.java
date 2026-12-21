@@ -8,12 +8,12 @@ import java.time.LocalDateTime;
  */
 public abstract class User {
 
-    private long id;
-    private String username;
-    private String passwordHash;
-    private String salt;
-    private Role role;
-    private LocalDateTime createdAt;
+    private long id;                       // 主键，自增
+    private String username;               // 登录名，全局唯一
+    private String passwordHash;           // SHA-256(salt + 明文) 的 64 位十六进制摘要
+    private String salt;                   // 32 位十六进制随机盐
+    private Role role;                     // 角色：ADMIN / DEVELOPER
+    private LocalDateTime createdAt;       // 注册时间，由数据库默认值生成
 
     /** 角色名称，如 "ADMIN"、"DEVELOPER"。 */
     public abstract String roleName();
