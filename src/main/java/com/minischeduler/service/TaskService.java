@@ -1,5 +1,6 @@
 package com.minischeduler.service;
 
+import com.minischeduler.model.Tag;
 import com.minischeduler.model.Task;
 import com.minischeduler.model.User;
 
@@ -105,4 +106,12 @@ public interface TaskService {
      * @param prereqId 前置任务 id
      */
     void removeDependency(User operator, long taskId, long prereqId);
+
+    /**
+     * 查询系统中全部标签（TAG_LIST 命令使用），按 id 升序。
+     *
+     * @param operator 当前操作者（需已登录）
+     * @return 标签列表
+     */
+    List<Tag> listTags(User operator);
 }

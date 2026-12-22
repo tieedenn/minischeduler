@@ -39,4 +39,11 @@ public interface TagDao {
      * @return 标签列表（没有时返回空列表）
      */
     List<Tag> findByTaskId(long taskId);
+
+    /**
+     * 查询全部标签（TAG_LIST 命令使用），按标签 id 升序。
+     *
+     * @return 标签列表（没有时返回空列表）
+     */
+    List<Tag> findAll();
 }

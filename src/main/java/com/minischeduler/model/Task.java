@@ -1,6 +1,7 @@
 package com.minischeduler.model;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 定时任务，对应 t_task 表。
@@ -36,6 +37,10 @@ public class Task {
     private LocalDateTime lastAlertTime;   // 最近一次发送告警的时间，可为 null
     private LocalDateTime createdAt;       // 创建时间，由数据库默认值生成
     private LocalDateTime updatedAt;       // 最后更新时间，由数据库 ON UPDATE 自动维护
+
+    // 以下两个字段不对应数据库列，仅在 TaskService.get 查询详情时填充，供 TASK_GET 返回 tags 与 deps
+    private List<String> tags;             // 任务绑定的标签名列表
+    private List<Long> depIds;             // 任务的前置任务 id 列表
 
     public long getId() {
         return id;
@@ -203,5 +208,21 @@ public class Task {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public List<String> getTags() {
+        return tags;
+    }
+
+    public void setTags(List<String> tags) {
+        this.tags = tags;
+    }
+
+    public List<Long> getDepIds() {
+        return depIds;
+    }
+
+    public void setDepIds(List<Long> depIds) {
+        this.depIds = depIds;
     }
 }

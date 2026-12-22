@@ -5,11 +5,14 @@ import org.yaml.snakeyaml.Yaml;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * 数据库连接与配置工具：启动时读取 classpath 根目录的 db.yml（YAML 格式），
@@ -21,6 +24,13 @@ import java.util.Map;
 public final class DbUtil {
 
     private static final String CONFIG_FILE = "db.yml";
+
+    /**
+     * 当前线程正在使用的“事务连接”。
+     * <p>不在事务中时为 null；在 {@link #inTransaction(Supplier)} 内时指向本次事务的唯一 Connection。
+     * 这样同一线程里的多个 DAO 调用会自动共用同一个连接，从而落在同一个事务里。
+     */
+    private static final ThreadLocal<Connection> TX_CONNECTION = new ThreadLocal<>();
 
     // 配置只需读取一次：放在静态常量里，类加载时由下面的 static 块赋值
     private static final String URL;
@@ -58,9 +68,97 @@ public final class DbUtil {
     private DbUtil() {
     }
 
-    /** 获取一个新的数据库连接；调用方负责用 try-with-resources 关闭。 */
+    /**
+     * 获取数据库连接；调用方负责用 try-with-resources 关闭。
+     *
+     * <p>如果当前线程正处于 {@link #inTransaction(Supplier)} 事务中，返回的是事务连接的代理：
+     * DAO 里的 try-with-resources 调用 close() 不会真正关闭连接，而是留给事务方法统一提交/回滚并关闭。
+     */
     public static Connection getConnection() throws SQLException {
+        Connection tx = TX_CONNECTION.get();
+        if (tx != null) {
+            return nonClosingProxy(tx);
+        }
         return DriverManager.getConnection(URL, USERNAME, PASSWORD);
+    }
+
+    /**
+     * 在一个数据库事务中执行 action：成功则 commit，抛任何异常则 rollback。
+     *
+     * <p>事务期间同一线程通过 {@link #getConnection()} 拿到的都是同一个连接，
+     * 因此 DAO 实现无需修改就能参与同一个事务。支持嵌套调用：已在事务中时直接加入外层事务。
+     *
+     * @param action 事务内要执行的代码
+     * @param <T>    返回值类型
+     * @return action 的返回值
+     */
+    public static <T> T inTransaction(Supplier<T> action) {
+        if (TX_CONNECTION.get() != null) {
+            // 已在外层事务中：直接执行，由外层统一提交或回滚
+            return action.get();
+        }
+        Connection conn = null;
+        try {
+            conn = DriverManager.getConnection(URL, USERNAME, PASSWORD);
+            conn.setAutoCommit(false);
+            TX_CONNECTION.set(conn);
+            T result = action.get();
+            conn.commit();
+            return result;
+        } catch (SQLException e) {
+            rollbackQuietly(conn);
+            throw new IllegalStateException("数据库事务执行失败", e);
+        } catch (RuntimeException e) {
+            rollbackQuietly(conn);
+            throw e;
+        } finally {
+            TX_CONNECTION.remove();
+            closeQuietly(conn);
+        }
+    }
+
+    /** 回滚事务，失败只打印错误不覆盖原始异常。 */
+    private static void rollbackQuietly(Connection conn) {
+        if (conn == null) {
+            return;
+        }
+        try {
+            conn.rollback();
+        } catch (SQLException e) {
+            System.err.println("事务回滚失败: " + e.getMessage());
+        }
+    }
+
+    /** 关闭连接，忽略关闭异常。 */
+    private static void closeQuietly(Connection conn) {
+        if (conn == null) {
+            return;
+        }
+        try {
+            conn.close();
+        } catch (SQLException e) {
+            System.err.println("关闭事务连接失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 生成一个“close() 不关闭底层连接”的 Connection 代理，其余方法全部原样转发。
+     * 用于让事务中的 DAO 仍然可以写 try-with-resources，而不会提前把共享连接关掉。
+     */
+    private static Connection nonClosingProxy(Connection target) {
+        return (Connection) Proxy.newProxyInstance(
+                DbUtil.class.getClassLoader(),
+                new Class<?>[]{Connection.class},
+                (proxy, method, args) -> {
+                    if ("close".equals(method.getName())) {
+                        return null;    // 事务连接由 inTransaction 统一关闭
+                    }
+                    try {
+                        return method.invoke(target, args);
+                    } catch (InvocationTargetException e) {
+                        throw e.getTargetException();   // 把 JDBC 抛出的原始异常原样抛回
+                    }
+                });
     }
 
     /** 服务端监听端口，未配置时默认 9000。 */

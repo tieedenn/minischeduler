@@ -46,6 +46,8 @@ public class JdbcTagDao implements TagDao {
             ORDER BY g.id ASC
             """;
 
+    private static final String SQL_FIND_ALL = "SELECT id, name, created_at FROM t_tag ORDER BY id ASC";
+
     @Override
     public long findOrCreate(String name) {
         // 第一步：先查，绝大多数情况标签已经存在，直接返回 id
@@ -115,6 +117,21 @@ public class JdbcTagDao implements TagDao {
             return tags;
         } catch (SQLException e) {
             throw new DaoException("查询任务标签失败，taskId=" + taskId, e);
+        }
+    }
+
+    @Override
+    public List<Tag> findAll() {
+        List<Tag> tags = new ArrayList<>();
+        try (Connection conn = DbUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(SQL_FIND_ALL);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                tags.add(mapRow(rs));
+            }
+            return tags;
+        } catch (SQLException e) {
+            throw new DaoException("查询全部标签失败", e);
         }
     }
 
