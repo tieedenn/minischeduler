@@ -34,7 +34,8 @@ Java 程序设计综合课程设计。一个用 **JDK 25 + JDBC + Socket** 手�
 minischeduler/
 ├── lib/                        第三方 jar：mysql-connector-j-9.7.0.jar、snakeyaml-2.7.jar、junit-4.13.2.jar、hamcrest-core-1.3.jar
 ├── sql/
-│   └── schema.sql              建库建表 + 预置管理员及示例任务
+│   ├── schema.sql              建库建表 + 预置管理员及示例任务（正式库 minischeduler）
+│   └── init_test_db.sql        测试库 minischeduler_test 建库建表（集成测试用，不预置数据）
 ├── src/
 │   ├── main/java/com/minischeduler/
 │   │   ├── client/             ClientMain、CommandLine、ServerConnection
@@ -49,7 +50,8 @@ minischeduler/
 │   │   ├── util/               DbUtil、PasswordUtil、RetryPolicy 及实现、ProtocolCodec、ThreadPoolManager
 │   │   └── exception/          BizException、DaoException
 │   ├── main/resources/         db.yml（本地配置，不提交）、db.example.yml
-│   └── test/java/com/minischeduler/   单元测试与集成测试（JUnit 4）
+│   ├── test/java/com/minischeduler/   单元测试与集成测试（JUnit 4）
+│   └── test/resources/         db.yml（指向测试库，本地配置不提交）、db.example.yml
 └── README.md
 ```
 
@@ -70,6 +72,16 @@ mysql -u root -p --default-character-set=utf8mb4 < sql/schema.sql
 ```
 
 脚本会创建数据库 `minischeduler`、全部业务表，并预置管理员账号 `admin / admin123` 及示例任务。首次登录后请修改默认密码。
+
+### 2.1 初始化测试库（运行集成测试前执行一次）
+
+集成测试连接独立测试库 `minischeduler_test`，与正式库隔离，测试会清空其中的数据，**不会影响正式库**。在工程根目录执行：
+
+```bash
+mysql -u root -p --default-character-set=utf8mb4 < sql/init_test_db.sql
+```
+
+再把 `src/test/resources/db.example.yml` 复制为 `src/test/resources/db.yml`，把 `password` 改成你本机 MySQL 的密码（该文件同样已被 `.gitignore` 忽略）。
 
 ### 3. 配置数据库连接
 
@@ -95,6 +107,7 @@ server:
   - `src/main/java` → Mark Directory as → **Sources Root**
   - `src/main/resources` → Mark Directory as → **Resources Root**
   - `src/test/java` → Mark Directory as → **Test Sources Root**
+  - `src/test/resources` → Mark Directory as → **Test Resources Root**（让测试优先读到指向 `minischeduler_test` 的 `db.yml`）
 
 ### 5. 启动
 
@@ -132,8 +145,12 @@ OK 已手动触发，执行记录 #12
 
 ## 测试
 
-- 测试类位于 `src/test/java`，类名以 `Test` 结尾，使用 JUnit 4 注解 `@Test`，在 IDEA 中直接右键运行；
-- 单元测试不连接数据库；集成测试连接独立测试库 `minischeduler_test`，测试前后清理数据；
+- 测试类位于 `src/test/java`，类名以 `Test` 结尾，使用 JUnit 4 注解 `@Test`，在 IDEA 中直接右键运行测试类或单个测试方法；
+- 单元测试不连接数据库；集成测试连接独立测试库 `minischeduler_test`，每个测试前由 `BaseJdbcTest` 校验库名并清空 7 张表；如果误连正式库 `minischeduler`，测试会直接抛异常拒绝执行；
+- 已完成的测试（8 个测试类，54 个测试方法）：
+  - 单元测试：`PasswordUtilTest`（UT11）、`PermissionTest`（UT04）
+  - 集成测试：`UserDaoTest`（IT01）、`TaskDaoTest`（IT02）、`TagDaoTest`（IT03）、`DependencyDaoTest`（IT05）、`TaskRunDaoTest`（IT06）、`NotificationDaoTest`（IT07）
+- 后续随 Service、调度、执行器、Socket 层补齐 UT01~UT03、UT05~UT10 与 IT04、IT08~IT10；
 - 测试覆盖：调度时间计算（含 Cron 边界）、重试策略、依赖环检测、协议编解码、超时中断、权限校验、JDBC 读写与事务。
 
 ## 安全说明
@@ -150,12 +167,13 @@ OK 已手动触发，执行记录 #12
 - [x] `sql/schema.sql`（7 张表 + 管理员与示例数据）
 - [x] 模型类与枚举、`DbUtil`（`db.yml` + SnakeYAML）、`PasswordUtil`、异常体系
 - [x] DAO 接口与 JDBC 实现（`dao` 6 个接口 + `dao.jdbc` 6 个实现类，已连库验证）
+- [x] DAO 集成测试（IT01/IT02/IT03/IT05/IT06/IT07）与 UT04、UT11 单元测试（8 个测试类、54 个测试方法全部通过）
 - [ ] `Schedule` 体系与 Cron 计算 + 单元测试
 - [ ] `TaskExecutor` 体系、`RetryPolicy`、`NotifyChannel` + 单元测试
 - [ ] Service 层：账号权限、任务 CRUD、状态流转、依赖 DAG、告警抑制
 - [ ] 线程池隔离与拒绝策略、超时中断、并发防重
 - [ ] Socket 服务端、协议编解码、控制台客户端
-- [ ] 集成测试、缺陷记录与复测
+- [ ] 其余集成测试（Service / 调度 / 执行 / Socket）、缺陷记录与复测
 - [ ] 课程设计报告与配图
 
 ## 许可

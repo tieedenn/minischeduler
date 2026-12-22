@@ -17,6 +17,7 @@ bin/
 
 # ---- 本地配置（含数据库密码，绝不提交） ----
 src/main/resources/db.yml
+src/test/resources/db.yml
 *.local.properties
 
 # ---- 日志与临时文件 ----
