@@ -38,9 +38,10 @@ minischeduler/
 │   └── init_test_db.sql        测试库 minischeduler_test 建库建表（集成测试用，不预置数据）
 ├── src/
 │   ├── main/java/com/minischeduler/
-│   │   ├── client/             ClientMain、CommandLine、ServerConnection
+│   │   ├── client/             ClientMain、CommandLine、ServerConnection、CardRenderer、Ansi
 │   │   ├── server/             ServerMain、ClientHandler、CommandDispatcher、Session
-│   │   ├── service/            AuthService、TaskService、SchedulerService、ExecutionService、NotifyService 等
+│   │   ├── service/            AuthService、TaskService、SchedulerService、ExecutionService、NotifyService、DependencyChecker、TaskForm
+│   │   │   └── impl/           上述 Service 接口的实现类（AuthServiceImpl、TaskServiceImpl 等）
 │   │   ├── dao/                UserDao、TaskDao、TaskRunDao、TagDao、DependencyDao、NotificationDao
 │   │   │   └── jdbc/           上述 DAO 的 JDBC 实现
 │   │   ├── model/              User / AdminUser / DeveloperUser、Task、TaskRun、Tag、Notification、枚举
@@ -119,19 +120,33 @@ server:
 ### 6. 控制台示例
 
 ```text
-> login admin admin123
+> login
+请输入用户名（直接回车取消）: admin
+请输入密码（直接回车取消）: admin123
 OK 欢迎 admin（管理员）
 > task add --name 每日备份 --type SHELL --cmd "echo backup done" --schedule "DAILY 02:30" --timeout 30 --retry 2 --tag backup
 OK 任务#1 已创建，下次执行 2026-12-21 02:30:00
 > task list
-1  每日备份  SHELL  DAILY 02:30  启用  下次 2026-12-21 02:30:00
+#1  每日备份  [SHELL]
+  调度  DAILY 02:30
+  状态  启用
+  下次  2026-12-21 02:30:00
+  失败  -
 > task run 1
 OK 已手动触发，执行记录 #12
 > run list 1
-#12  SUCCESS  耗时 120ms  第1次
+#12  SUCCESS
+  来源  MANUAL
+  尝试  第 1 次
+  开始  2026-12-21 02:30:00
+  耗时  120ms
 > run show 12
 输出：backup done
 ```
+
+说明：`login` / `register` 可以不带参数按提示输入，也兼容一行写法 `login admin admin123`；`help`、`task list`、`run list`、`task get`、`run show`、`tag list` 均为无边框卡片式排版。账号规则宽松：用户名和密码不限制字符种类（纯数字、字母、中文、符号均可），用户名 1~32 个字符、密码 1~128 位。
+
+界面显示：采用**无边框卡片式排版**，不依赖控制台字体。每行字段的标签统一为 2 个中文字（`类型`、`调度`、`状态`…），值从完全相同的字符位置开始，因此在 IDEA 默认字体、cmd、Windows Terminal 下都能整齐显示；`help` 与 `tag list` 的第一列只用纯 ASCII（命令名、选项名、`#id`），按字符数补齐，第二列起始位置严格一致。长文本按显示宽度（中文算 2）折行并缩进对齐。状态（成功绿 / 失败红 / 超时黄 / 运行中青 / 跳过灰）、标签、错误提示等使用 ANSI 颜色；若控制台不显示颜色或出现乱码，可加 JVM 参数 `-Dminischeduler.color=false` 或设置环境变量 `NO_COLOR=1` 关闭颜色。
 
 （命令的完整格式、参数与错误码见《MiniScheduler 接口与开发规格说明书 v2.1》第 6 章。）
 
@@ -147,8 +162,8 @@ OK 已手动触发，执行记录 #12
 
 - 测试类位于 `src/test/java`，类名以 `Test` 结尾，使用 JUnit 4 注解 `@Test`，在 IDEA 中直接右键运行测试类或单个测试方法；
 - 单元测试不连接数据库；集成测试连接独立测试库 `minischeduler_test`，每个测试前由 `BaseJdbcTest` 校验库名并清空 7 张表；如果误连正式库 `minischeduler`，测试会直接抛异常拒绝执行；
-- 已完成的测试（18 个测试类，116 个测试方法）：
-  - 单元测试：`PasswordUtilTest`（UT11）、`PermissionTest`（UT04）、`CronExpressionTest`（UT01）、`ScheduleTest`（UT02）、`RetryPolicyTest`（UT03）、`DependencyCheckerTest`（UT06）、`ExecutorTest`（UT10）、`ProtocolCodecTest`（UT05）
+- 已完成的测试（19 个测试类，126 个测试方法）：
+  - 单元测试：`PasswordUtilTest`（UT11）、`PermissionTest`（UT04）、`CronExpressionTest`（UT01）、`ScheduleTest`（UT02）、`RetryPolicyTest`（UT03）、`DependencyCheckerTest`（UT06）、`ExecutorTest`（UT10）、`ProtocolCodecTest`（UT05）、`CardRendererTest`（客户端卡片渲染）
   - 集成测试：`UserDaoTest`（IT01）、`TaskDaoTest`（IT02）、`TagDaoTest`（IT03）、`DependencyDaoTest`（IT05）、`TaskRunDaoTest`（IT06）、`NotificationDaoTest`（IT07）、`TaskServiceTest`（IT04）、`ExecutionServiceTest`（IT08）、`SchedulerServiceTest`（IT09）、`SocketEndToEndTest`（IT10）
 - 告警阈值/静默期（UT07）、任务表单校验（UT09）与并发防重等规则分别在 `ExecutionServiceTest`、`TaskServiceTest`、`SocketEndToEndTest` 中结合真实数据库验证；
 - 测试覆盖：调度时间计算（含 Cron 边界）、重试策略、依赖环检测、协议编解码、超时中断、权限校验、事务与级联删除、执行重试与告警抑制、调度扫描、Socket 端到端流程。

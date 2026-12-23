@@ -223,10 +223,7 @@ public final class CommandLine {
             switch (opt) {
                 case "--tag" -> params.put("tag", value(tokens, i++, opt));
                 case "--enabled" -> params.put("enabled", value(tokens, i++, opt));
-                case "--all" -> {
-                    params.put("all", "1");
-                    i--;
-                }
+                case "--all" -> {params.put("all", "1");}
                 default -> throw new IllegalArgumentException("未知选项: " + tokens.get(i));
             }
             i++;
@@ -342,42 +339,55 @@ public final class CommandLine {
         return tokens;
     }
 
-    /** 控制台帮助文本。 */
+    /** 控制台帮助文本：命令与选项两列（第一列纯 ASCII 补齐），标题与示例带颜色。 */
     public static String helpText() {
-        return """
-                可用命令：
-                  register <username> <password>       注册新用户（只能注册开发者）
-                  login <username> <password>          登录
-                  logout                               退出登录
-                  whoami                               查看当前用户
-                  ping                                 测试连接
-                  task add [选项...]                   新建任务
-                  task update <id> [选项...]           修改任务（只改提供的选项）
-                  task list [--tag X] [--enabled 1|0] [--all]
-                  task get <id>                        查看任务详情（含标签与依赖）
-                  task enable <id> / task disable <id> 启用 / 停用任务
-                  task delete <id>                     删除任务
-                  task run <id>                        手动立即执行一次
-                  run list <taskId> [--limit N]        查看任务最近执行记录
-                  run show <runId>                     查看单条执行记录详情
-                  dep add <taskId> <prereqId>          添加前置依赖
-                  dep remove <taskId> <prereqId>       移除前置依赖
-                  tag list                             查看全部标签
-                  help                                 显示本帮助
-                  quit                                 退出客户端
-
-                任务选项：
-                  --name 名称            --type SHELL|HTTP|BUILTIN
-                  --cmd 命令 / --url URL / --builtin PRINT:文本  （三者都是 params 的简写）
-                  --schedule "DAILY 02:30"  或 "FIXED_RATE 30" / "CRON */5 * * * *" /
-                                             "ONCE 2026-12-31 23:59:00" / "DEPENDENT"
-                  --schedule-type 类型 --schedule-expr 表达式
-                  --priority HIGH|NORMAL|LOW
-                  --timeout 30 --retry 2 --retry-interval 5 --backoff 1
-                  --alert-after 1 --alert-silence 300
-                  --tag backup（可重复）  --deps 1,2,3
-                示例：
-                  task add --name 每日备份 --type SHELL --cmd "echo backup done" --schedule "DAILY 02:30" --timeout 30 --retry 2 --tag backup
-                """;
+        StringBuilder sb = new StringBuilder();
+        sb.append(Ansi.boldCyan("可用命令")).append('\n');
+        sb.append(CardRenderer.columns(List.of(
+                new String[]{"register", "注册新用户（只能注册开发者）"},
+                new String[]{"login", "登录（按提示输入账号密码）"},
+                new String[]{"logout", "退出登录"},
+                new String[]{"whoami", "查看当前用户"},
+                new String[]{"ping", "测试连接"},
+                new String[]{"task add", "新建任务（后接任务选项）"},
+                new String[]{"task update <id>", "修改任务（只改提供的选项）"},
+                new String[]{"task list", "查看任务列表，可加 --tag X / --enabled 1|0 / --all"},
+                new String[]{"task get <id>", "查看任务详情（含标签与依赖）"},
+                new String[]{"task enable <id>", "启用任务"},
+                new String[]{"task disable <id>", "停用任务"},
+                new String[]{"task delete <id>", "删除任务"},
+                new String[]{"task run <id>", "手动立即执行一次"},
+                new String[]{"run list <taskId>", "查看任务最近执行记录，可加 --limit N"},
+                new String[]{"run show <runId>", "查看单条执行记录详情"},
+                new String[]{"dep add <taskId> <prereqId>", "添加前置依赖"},
+                new String[]{"dep remove <taskId> <prereqId>", "移除前置依赖"},
+                new String[]{"tag list", "查看全部标签"},
+                new String[]{"help", "显示本帮助"},
+                new String[]{"quit", "退出客户端"})));
+        sb.append('\n').append(Ansi.gray("说明：")).append("register / login 不写参数时按提示依次输入（直接回车取消），\n")
+                .append("      也可一行写完，如 ").append(Ansi.cyan("login admin admin123")).append("。\n\n");
+        sb.append(Ansi.boldCyan("任务选项")).append('\n');
+        sb.append(CardRenderer.columns(List.of(
+                new String[]{"--name", "任务名称"},
+                new String[]{"--type", "任务类型：SHELL / HTTP / BUILTIN"},
+                new String[]{"--cmd", "SHELL 命令（params 的简写）"},
+                new String[]{"--url", "HTTP 地址（params 的简写）"},
+                new String[]{"--builtin", "内置动作，如 PRINT:文本（params 的简写）"},
+                new String[]{"--schedule", "调度简写：DAILY 02:30 / FIXED_RATE 30 / CRON 表达式 / ONCE 时间 / DEPENDENT"},
+                new String[]{"--schedule-type", "调度类型"},
+                new String[]{"--schedule-expr", "调度表达式"},
+                new String[]{"--priority", "优先级：HIGH / NORMAL / LOW"},
+                new String[]{"--timeout", "超时秒数"},
+                new String[]{"--retry", "重试次数"},
+                new String[]{"--retry-interval", "重试间隔秒数"},
+                new String[]{"--backoff", "是否指数退避（1 / 0）"},
+                new String[]{"--alert-after", "连续失败几次告警"},
+                new String[]{"--alert-silence", "告警静默期秒数"},
+                new String[]{"--tag", "标签，可重复指定"},
+                new String[]{"--deps", "前置依赖任务 ID，逗号分隔"})));
+        sb.append('\n').append(Ansi.boldCyan("示例")).append('\n')
+                .append("  ").append(Ansi.cyan("task add --name 每日备份 --type SHELL --cmd \"echo backup done\""))
+                .append(" --schedule \"DAILY 02:30\" --tag backup\n");
+        return sb.toString();
     }
 }

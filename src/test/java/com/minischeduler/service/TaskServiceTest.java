@@ -1,5 +1,6 @@
 package com.minischeduler.service;
 
+import com.minischeduler.service.impl.TaskServiceImpl;
 import com.minischeduler.dao.DependencyDao;
 import com.minischeduler.dao.NotificationDao;
 import com.minischeduler.dao.TagDao;

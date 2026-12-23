@@ -1,5 +1,6 @@
-package com.minischeduler.service;
+package com.minischeduler.service.impl;
 
+import com.minischeduler.service.NotifyService;
 import com.minischeduler.model.Notification;
 import com.minischeduler.model.Task;
 import com.minischeduler.model.TaskRun;

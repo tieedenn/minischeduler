@@ -13,12 +13,12 @@ import com.minischeduler.dao.jdbc.JdbcTaskRunDao;
 import com.minischeduler.model.RunStatus;
 import com.minischeduler.model.TaskRun;
 import com.minischeduler.service.AuthService;
-import com.minischeduler.service.AuthServiceImpl;
+import com.minischeduler.service.impl.AuthServiceImpl;
 import com.minischeduler.service.ExecutionService;
-import com.minischeduler.service.ExecutionServiceImpl;
-import com.minischeduler.service.NotifyServiceImpl;
+import com.minischeduler.service.impl.ExecutionServiceImpl;
+import com.minischeduler.service.impl.NotifyServiceImpl;
 import com.minischeduler.service.TaskService;
-import com.minischeduler.service.TaskServiceImpl;
+import com.minischeduler.service.impl.TaskServiceImpl;
 import com.minischeduler.util.ProtocolCodec;
 import com.minischeduler.util.RunningTaskRegistry;
 import com.minischeduler.util.ThreadPoolManager;
@@ -124,6 +124,20 @@ public class SocketEndToEndTest extends BaseJdbcTest {
             Thread.sleep(50);
         }
         fail("等待超时: " + description);
+    }
+
+    @Test
+    public void test_register_acceptsNumericUsernameAndShortPassword() throws Exception {
+        try (ServerConnection conn = connect()) {
+            ProtocolCodec.Response register = send(conn, "REGISTER",
+                    "username", "12345", "password", "1");
+            assertTrue("纯数字用户名和 1 位数字密码应允许注册: " + register.getMessage(), register.isOk());
+
+            ProtocolCodec.Response login = send(conn, "LOGIN",
+                    "username", "12345", "password", "1");
+            assertTrue("应能用纯数字账号登录: " + login.getMessage(), login.isOk());
+            assertEquals("12345", get(login.getRows().get(0), "username"));
+        }
     }
 
     @Test

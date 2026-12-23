@@ -1,5 +1,8 @@
-package com.minischeduler.service;
+package com.minischeduler.service.impl;
 
+import com.minischeduler.service.DependencyChecker;
+import com.minischeduler.service.TaskForm;
+import com.minischeduler.service.TaskService;
 import com.minischeduler.dao.DependencyDao;
 import com.minischeduler.dao.TagDao;
 import com.minischeduler.dao.TaskDao;
